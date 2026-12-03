@@ -24,13 +24,13 @@
   "2026-12-03": {
     "title": "A Cozy Glow",
     "text": "Tomorrow's surprise is warming up nicely. Keep the date in mind and check back after sunset.",
-    "image": "filler1.png"
+    "image": "filler.png"
   },
 
   "2026-12-04": {
     "title": "Festive Lights",
     "text": "A little sparkle is on its way. It's the season of small surprises and bright ideas.",
-    "image": "filler.png",
+    "image": "filler1.png",
     "link": "https://www.example.com/next",
     "linkText": "See what's next"
   }
