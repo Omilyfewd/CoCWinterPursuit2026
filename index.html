@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Daily Advent</title>
+<title>Daily Door</title>
 <style>
   :root {
     --bg: #0f1226;
@@ -13,6 +13,7 @@
     --muted: #6b7089;
     --accent: #d64550;
     --accent-2: #f0a202;
+    --line: #eceef6;
     --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
   }
 
@@ -129,44 +130,145 @@
   }
 
   .card-footer {
-    padding: 16px 26px 20px;
+    padding: 18px 26px 20px;
+    border-top: 1px solid var(--line);
+    background: #fafbfe;
+  }
+
+  /* ---------- preview controls ---------- */
+
+  .controls-label {
+    margin: 0 0 10px;
     text-align: center;
-    border-top: 1px solid #eceef6;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #9aa0b8;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    flex: 0 0 auto;
+    height: 40px;
+    min-width: 40px;
+    padding: 0 12px;
+    border: 1px solid #d9dcea;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .ctrl-btn:hover:not(:disabled) {
+    background: #f2f3fa;
+    border-color: #b9bed6;
+  }
+
+  .ctrl-btn:active:not(:disabled) { transform: scale(0.96); }
+
+  .ctrl-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .ctrl-btn:focus-visible,
+  .date-picker:focus-visible {
+    outline: 3px solid rgba(240, 162, 2, 0.75);
+    outline-offset: 2px;
+  }
+
+  .date-picker {
+    height: 40px;
+    flex: 1 1 150px;
+    max-width: 190px;
+    min-width: 0;
+    padding: 0 10px;
+    border: 1px solid #d9dcea;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .today-btn {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: #fff;
+  }
+
+  .today-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    filter: brightness(1.08);
   }
 
   .hint {
-    margin: 0;
-    font-size: 0.85rem;
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 0.8rem;
     color: var(--muted);
     line-height: 1.5;
   }
 
   .hint code {
-    background: #f0f1f8;
+    background: #eef0f7;
     border-radius: 5px;
     padding: 2px 6px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
   }
+
+  /* ---------- preview banner ---------- */
 
   .preview-badge {
     display: none;
-    margin: 0 0 14px;
-    padding: 9px 14px;
+    margin: 0 0 16px;
+    padding: 10px 14px;
     border-radius: 10px;
     background: #fff5e2;
     border: 1px solid #f5d79a;
     color: #8a5a00;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     text-align: center;
+    line-height: 1.45;
   }
 
   .preview-badge.visible { display: block; }
 
+  .preview-badge button {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border: 1px solid #e0b866;
+    border-radius: 6px;
+    background: #fff;
+    color: #8a5a00;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .preview-badge button:hover { background: #fffaf0; }
+
   @media (max-width: 420px) {
     .card-header { padding: 22px 18px 18px; }
     .card-body { padding: 20px 18px; }
+    .card-footer { padding: 16px 18px 18px; }
     .greeting { font-size: 1.3rem; }
     .entry-title { font-size: 1.35rem; }
+    .date-picker { flex-basis: 130px; }
   }
 </style>
 </head>
@@ -179,7 +281,7 @@
       <p class="date-line" id="dateLine"></p>
     </header>
 
-    <div class="card-body">
+    <div class="card-body" id="cardBody" aria-live="polite">
       <p class="preview-badge" id="previewBadge"></p>
 
       <img class="entry-image" id="entryImage" alt="" hidden>
@@ -191,8 +293,17 @@
     </div>
 
     <footer class="card-footer">
+      <p class="controls-label">Preview a date</p>
+
+      <div class="controls">
+        <button type="button" class="ctrl-btn" id="prevDay" title="Previous day" aria-label="Previous day">&larr;</button>
+        <input type="date" class="date-picker" id="datePicker" aria-label="Preview date">
+        <button type="button" class="ctrl-btn" id="nextDay" title="Next day" aria-label="Next day">&rarr;</button>
+        <button type="button" class="ctrl-btn today-btn" id="todayBtn">Today</button>
+      </div>
+
       <p class="hint">
-        Preview another day with <code>?date=YYYY-MM-DD</code>
+        The URL updates to <code>?date=YYYY-MM-DD</code> — edit it directly to test any date.
       </p>
     </footer>
   </main>
@@ -202,20 +313,132 @@
 (function () {
   'use strict';
 
-  /* ------------------------------------------------------------------
-   * Daily entries. Add a new object per date, e.g.:
-   *   "2026-12-04": {
-   *     title: "New title",
-   *     message: "New message",
-   *     imageUrl: "https://example.com/image.jpg", // optional
-   *     link: { label: "Read more", url: "https://example.com" } // optional
-   *   }
-   * ---------------------------------------------------------------- */
+  /* ==================================================================
+   * 1. SAMPLE IMAGES
+   * Inline SVG data URIs so the page is fully self-contained: no
+   * network requests, no external dependencies, works offline and
+   * straight from file://.
+   * ================================================================== */
+
+  const SVG_DOOR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="A warmly lit door at night">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#171b3d"/><stop offset="1" stop-color="#3c2f66"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd76e"/><stop offset="1" stop-color="#e8871e"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#night)"/>
+  <circle cx="655" cy="78" r="34" fill="#fdf4d6" opacity="0.92"/>
+  <circle cx="640" cy="70" r="30" fill="#171b3d"/>
+  <g fill="#fff" opacity="0.75">
+    <circle cx="120" cy="60" r="3"/><circle cx="220" cy="110" r="2.5"/><circle cx="330" cy="55" r="2"/>
+    <circle cx="470" cy="90" r="2.5"/><circle cx="560" cy="140" r="2"/><circle cx="710" cy="190" r="2.5"/>
+    <circle cx="80" cy="170" r="2"/><circle cx="260" cy="180" r="1.8"/>
+  </g>
+  <ellipse cx="400" cy="395" rx="220" ry="34" fill="#ffd76e" opacity="0.18"/>
+  <rect x="288" y="96" width="224" height="286" rx="10" fill="url(#frame)"/>
+  <rect x="312" y="124" width="176" height="258" rx="7" fill="#c73f4c"/>
+  <rect x="332" y="146" width="136" height="96" rx="5" fill="#a8323e" opacity="0.55"/>
+  <rect x="332" y="262" width="136" height="96" rx="5" fill="#a8323e" opacity="0.55"/>
+  <circle cx="464" cy="258" r="9" fill="#f8d477"/>
+  <circle cx="461" cy="255" r="3" fill="#fff3cf" opacity="0.9"/>
+  <path d="M0 382h800v68H0z" fill="#eef2fa"/>
+  <g fill="#fff" opacity="0.9">
+    <circle cx="120" cy="400" r="7"/><circle cx="230" cy="412" r="5"/><circle cx="520" cy="405" r="6"/>
+    <circle cx="650" cy="415" r="4.5"/><circle cx="310" cy="418" r="5"/>
+  </g>
+</svg>`;
+
+  const SVG_MUG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="A warm mug beside a window at night">
+  <defs>
+    <linearGradient id="night2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121738"/><stop offset="1" stop-color="#2b2a58"/>
+    </linearGradient>
+    <linearGradient id="steam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#night2)"/>
+  <rect x="150" y="60" width="330" height="250" rx="12" fill="#fdf4d6" opacity="0.14"/>
+  <circle cx="400" cy="140" r="40" fill="#fdf4d6"/>
+  <circle cx="386" cy="130" r="36" fill="#121738"/>
+  <g fill="#fff" opacity="0.7">
+    <circle cx="200" cy="100" r="3"/><circle cx="250" cy="150" r="2"/><circle cx="430" cy="90" r="2.5"/>
+    <circle cx="300" cy="105" r="2"/><circle cx="200" cy="210" r="2.5"/><circle cx="455" cy="235" r="2"/>
+  </g>
+  <rect x="150" y="60" width="330" height="250" rx="12" fill="none" stroke="#f0a202" stroke-width="10"/>
+  <line x1="315" y1="60" x2="315" y2="310" stroke="#f0a202" stroke-width="10"/>
+  <line x1="150" y1="185" x2="480" y2="185" stroke="#f0a202" stroke-width="10"/>
+  <rect x="0" y="330" width="800" height="120" fill="#3b2a3f"/>
+  <rect x="0" y="330" width="800" height="14" fill="#523a55"/>
+  <path d="M560 250h110v78a44 44 0 0 1-44 44h-22a44 44 0 0 1-44-44z" fill="#d64550"/>
+  <path d="M670 268h22a26 26 0 0 1 0 52h-22" fill="none" stroke="#d64550" stroke-width="14"/>
+  <rect x="548" y="240" width="134" height="18" rx="9" fill="#fff3e0"/>
+  <path d="M590 220c-14-18 12-28 0-48" stroke="url(#steam)" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M630 218c-14-18 12-28 0-48" stroke="url(#steam)" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <g fill="#fff" opacity="0.85">
+    <circle cx="110" cy="350" r="6"/><circle cx="180" cy="370" r="4"/><circle cx="60" cy="385" r="5"/>
+  </g>
+</svg>`;
+
+  const SVG_LIGHTS = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="A string of festive lights">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#251a44"/><stop offset="1" stop-color="#4a1f3d"/>
+    </linearGradient>
+    <radialGradient id="bulb" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#f0a202"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg3)"/>
+  <path d="M-20 80 Q 200 220 420 120 T 820 140" fill="none" stroke="#7a6a8c" stroke-width="6"/>
+  <g stroke="#7a6a8c" stroke-width="4">
+    <line x1="68" y1="126" x2="68" y2="150"/><line x1="156" y1="154" x2="156" y2="178"/>
+    <line x1="244" y1="162" x2="244" y2="186"/><line x1="332" y1="150" x2="332" y2="174"/>
+    <line x1="420" y1="120" x2="420" y2="144"/><line x1="500" y1="125" x2="500" y2="149"/>
+    <line x1="620" y1="135" x2="620" y2="159"/><line x1="740" y1="145" x2="740" y2="169"/>
+  </g>
+  <g>
+    <circle cx="68" cy="160" r="13" fill="url(#bulb)"/><circle cx="156" cy="188" r="13" fill="url(#bulb)"/>
+    <circle cx="244" cy="196" r="13" fill="#d64550"/><circle cx="332" cy="184" r="13" fill="url(#bulb)"/>
+    <circle cx="420" cy="154" r="13" fill="#5ec5c0"/><circle cx="500" cy="159" r="13" fill="url(#bulb)"/>
+    <circle cx="620" cy="169" r="13" fill="#d64550"/><circle cx="740" cy="179" r="13" fill="url(#bulb)"/>
+  </g>
+  <g fill="#ffd76e" opacity="0.16">
+    <circle cx="68" cy="160" r="30"/><circle cx="156" cy="188" r="30"/><circle cx="420" cy="154" r="30"/>
+    <circle cx="500" cy="159" r="30"/><circle cx="740" cy="179" r="30"/>
+  </g>
+  <g fill="#1c1533" opacity="0.85">
+    <path d="M120 450 L200 250 L280 450 Z"/>
+    <path d="M520 450 L585 290 L650 450 Z"/>
+  </g>
+  <g fill="#fff" opacity="0.5">
+    <circle cx="90" cy="240" r="3"/><circle cx="330" cy="70" r="2.5"/><circle cx="700" cy="60" r="3"/>
+    <circle cx="450" cy="250" r="2"/><circle cx="240" cy="95" r="2"/>
+  </g>
+</svg>`;
+
+  // Encode inline SVG into a data URI (no external file, no network).
+  function svgUrl(svg) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/\s+/g, ' ').trim());
+  }
+
+  /* ==================================================================
+   * 2. DAILY ENTRIES
+   * Keyed by YYYY-MM-DD (local date). Add one object per day.
+   *   title     : string (required)
+   *   message   : string (required)
+   *   imageUrl  : string (optional)
+   *   link      : { label, url } or "https://..." (optional)
+   * ================================================================== */
+
   const ENTRIES = {
     "2026-12-02": {
       title: "Welcome to the Daily Door",
       message: "This is your first day. Come back tomorrow to reveal what lies behind the next door.",
-      imageUrl: "https://images.unsplash.com/photo-1482517967863-00e15c9b44be?w=900&q=80&auto=format&fit=crop",
+      imageUrl: svgUrl(SVG_DOOR),
       link: {
         label: "Open the calendar",
         url: "https://www.example.com/"
@@ -224,12 +447,12 @@
     "2026-12-03": {
       title: "A Cozy Glow",
       message: "Tomorrow's surprise is warming up nicely. Keep the date in mind and check back after sunset.",
-      imageUrl: "https://images.unsplash.com/photo-1512389142860-9c449e58a543?w=900&q=80&auto=format&fit=crop"
+      imageUrl: svgUrl(SVG_MUG)
     },
     "2026-12-04": {
       title: "Festive Lights",
       message: "A little sparkle is on its way. It's the season of small surprises and bright ideas.",
-      imageUrl: "https://images.unsplash.com/photo-1482517967863-00e15c9b44be?w=900&q=80&auto=format&fit=crop",
+      imageUrl: svgUrl(SVG_LIGHTS),
       link: {
         label: "See what's next",
         url: "https://www.example.com/next"
@@ -242,10 +465,13 @@
     message: "There's no entry for this date yet. Check back soon — something new is on its way!"
   };
 
-  /* ---------------- helpers ---------------- */
+  /* ==================================================================
+   * 3. DATE / TIME HELPERS
+   * ================================================================== */
 
   // Formats a Date using LOCAL calendar fields as YYYY-MM-DD.
-  // Avoids toISOString(), which converts to UTC and can shift the day.
+  // Deliberately avoids toISOString(), which converts to UTC and can
+  // shift the calendar day for visitors in other time zones.
   function formatLocalDate(date) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -253,6 +479,8 @@
     return `${y}-${m}-${d}`;
   }
 
+  // Validates a strict YYYY-MM-DD string AND that it is a real calendar
+  // date (rejects e.g. 2026-02-30 and 2026-13-01).
   function isValidDateString(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const [y, m, d] = value.split('-').map(Number);
@@ -262,17 +490,43 @@
            dt.getDate() === d;
   }
 
+  // Shifts a YYYY-MM-DD string by N days, staying in local time.
+  function shiftDate(dateStr, days) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return formatLocalDate(new Date(y, m - 1, d + days));
+  }
+
   function getGreeting(hours) {
     if (hours < 12) return "Good morning";
     if (hours < 18) return "Good afternoon";
     return "Good evening";
   }
 
-  function getQueryDate() {
-    const params = new URLSearchParams(window.location.search);
-    const raw = params.get('date');
-    if (!raw) return null;
-    const value = raw.trim();
+  function prettyDate(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  }
+
+  /* ==================================================================
+   * 4. URL STATE
+   * ================================================================== */
+
+  // Reads ?date=YYYY-MM-DD. Returns null when absent or invalid.
+  function readDateParam() {
+    let raw;
+    try {
+      raw = new URLSearchParams(window.location.search).get('date');
+    } catch (e) {
+      return null;
+    }
+    if (raw === null || raw === undefined) return null;
+
+    const value = String(raw).trim();
     if (!isValidDateString(value)) {
       console.warn(`[daily-door] Ignoring invalid ?date=${raw}. Expected YYYY-MM-DD.`);
       return null;
@@ -280,7 +534,27 @@
     return value;
   }
 
-  /* ---------------- render ---------------- */
+  // Writes (or removes) the ?date= parameter without reloading.
+  // NOTE: we deliberately use location.pathname / a search-only URL
+  // instead of a relative path. On file:// origins Chrome only allows
+  // replaceState() for URLs pointing at the SAME document, so './x.html'
+  // would throw a SecurityError while location.pathname is accepted.
+  function writeDateParam(dateStr) {
+    const url = new URL(window.location.href);
+    if (dateStr) url.searchParams.set('date', dateStr);
+    else url.searchParams.delete('date');
+
+    const target = url.search || (window.location.pathname + window.location.hash);
+    try {
+      window.history.replaceState(null, '', target);
+    } catch (e) {
+      window.location.href = url.href; // fallback: hard navigation
+    }
+  }
+
+  /* ==================================================================
+   * 5. RENDER
+   * ================================================================== */
 
   const els = {
     greeting: document.getElementById('greeting'),
@@ -289,40 +563,43 @@
     image: document.getElementById('entryImage'),
     title: document.getElementById('entryTitle'),
     message: document.getElementById('entryMessage'),
-    link: document.getElementById('entryLink')
+    link: document.getElementById('entryLink'),
+    picker: document.getElementById('datePicker'),
+    prev: document.getElementById('prevDay'),
+    next: document.getElementById('nextDay'),
+    today: document.getElementById('todayBtn')
   };
+
+  // The date currently being previewed (null = no override).
+  let activeDate = null;
 
   function render() {
     const now = new Date();
     const today = formatLocalDate(now);
-    const override = getQueryDate();
-    const activeDate = override || today;
+    const override = readDateParam();
+    activeDate = override;
 
-    // Greeting always reflects the visitor's real local time.
+    // Greeting always reflects the visitor's real local clock.
     els.greeting.textContent = getGreeting(now.getHours());
 
-    const prettyDate = new Date(
-      Number(activeDate.slice(0, 4)),
-      Number(activeDate.slice(5, 7)) - 1,
-      Number(activeDate.slice(8, 10))
-    ).toLocaleDateString(undefined, {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-
-    els.dateLine.textContent = prettyDate + (override ? ' (preview)' : '');
+    const shown = override || today;
+    els.dateLine.textContent = prettyDate(shown) + (override ? ' (preview)' : '');
 
     if (override) {
-      els.badge.textContent = `Previewing ${override} — the visitor's real date is ${today}.`;
+      els.badge.textContent =
+        `Previewing ${override}. The visitor's real date is ${today}.`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Back to today';
+      btn.addEventListener('click', function () { setPreview(null); });
+      els.badge.appendChild(btn);
       els.badge.classList.add('visible');
     } else {
-      els.badge.classList.remove('visible');
       els.badge.textContent = '';
+      els.badge.classList.remove('visible');
     }
 
-    const entry = ENTRIES[activeDate] || DEFAULT_ENTRY;
+    const entry = ENTRIES[shown] || DEFAULT_ENTRY;
 
     els.title.textContent = entry.title || DEFAULT_ENTRY.title;
     els.message.textContent = entry.message || DEFAULT_ENTRY.message;
@@ -333,6 +610,7 @@
       els.image.hidden = false;
     } else {
       els.image.removeAttribute('src');
+      els.image.alt = '';
       els.image.hidden = true;
     }
 
@@ -344,11 +622,52 @@
       els.link.hidden = false;
     } else {
       els.link.removeAttribute('href');
+      els.link.textContent = '';
       els.link.hidden = true;
     }
 
+    // Controls
+    els.picker.value = shown;
+    els.today.disabled = !override;
+
     document.title = `${entry.title || DEFAULT_ENTRY.title} · Daily Door`;
   }
+
+  // Sets the preview date (null clears the override) and re-renders.
+  function setPreview(dateStr) {
+    writeDateParam(dateStr);
+    render();
+  }
+
+  /* ==================================================================
+   * 6. EVENT WIRING
+   * ================================================================== */
+
+  els.picker.addEventListener('change', function () {
+    const value = els.picker.value;
+    if (!isValidDateString(value)) {
+      els.picker.value = activeDate || formatLocalDate(new Date());
+      return;
+    }
+    setPreview(value);
+  });
+
+  els.prev.addEventListener('click', function () {
+    const base = activeDate || formatLocalDate(new Date());
+    setPreview(shiftDate(base, -1));
+  });
+
+  els.next.addEventListener('click', function () {
+    const base = activeDate || formatLocalDate(new Date());
+    setPreview(shiftDate(base, 1));
+  });
+
+  els.today.addEventListener('click', function () {
+    setPreview(null);
+  });
+
+  // Browser back/forward buttons.
+  window.addEventListener('popstate', render);
 
   render();
 })();
