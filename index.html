@@ -19,6 +19,10 @@
 
   * { box-sizing: border-box; }
 
+  /* The hidden attribute must win over the display rules on .entry-*
+     elements below, otherwise "hidden" elements stay visible. */
+  [hidden] { display: none !important; }
+
   html, body {
     margin: 0;
     padding: 0;
@@ -107,6 +111,13 @@
     white-space: pre-line;
   }
 
+  .entry-audio {
+    display: block;
+    width: 100%;
+    margin: 0 0 20px;
+    height: 40px;
+  }
+
   .entry-link {
     display: inline-block;
     padding: 12px 22px;
@@ -127,6 +138,37 @@
   .entry-link:focus-visible {
     outline: 3px solid rgba(240, 162, 2, 0.75);
     outline-offset: 3px;
+  }
+
+  /* ---------- status messages (loading / error) ---------- */
+
+  .status {
+    margin: 0;
+    padding: 16px 18px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .status-loading {
+    background: #f2f3fa;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .status-error {
+    background: #fdeeee;
+    border: 1px solid #f2c4c4;
+    color: #97242d;
+  }
+
+  .status-error strong { display: block; margin-bottom: 6px; }
+
+  .status-error code {
+    background: #fff;
+    border-radius: 5px;
+    padding: 2px 6px;
+    font-size: 0.86rem;
   }
 
   .card-footer {
@@ -289,6 +331,8 @@
       <h2 class="entry-title" id="entryTitle"></h2>
       <p class="entry-message" id="entryMessage"></p>
 
+      <audio class="entry-audio" id="entryAudio" controls preload="none" hidden></audio>
+
       <a class="entry-link" id="entryLink" href="#" hidden></a>
     </div>
 
@@ -314,13 +358,19 @@
   'use strict';
 
   /* ==================================================================
-   * 1. SAMPLE IMAGES
-   * Inline SVG data URIs so the page is fully self-contained: no
-   * network requests, no external dependencies, works offline and
-   * straight from file://.
+   * 1. CONFIGURATION
+   * Content lives in ./days.json — this file only owns layout.
    * ================================================================== */
 
-  const SVG_DOOR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="A warmly lit door at night">
+  const DATA_URL = './days.json';
+
+  /* ==================================================================
+   * 2. PLACEHOLDER ART
+   * Inline SVG data URIs used when an entry's image path fails to load.
+   * No external requests, no network dependency.
+   * ================================================================== */
+
+  const SVG_DOOR = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-label="A warmly lit door at night">
   <defs>
     <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#171b3d"/><stop offset="1" stop-color="#3c2f66"/>
@@ -351,7 +401,7 @@
   </g>
 </svg>`;
 
-  const SVG_MUG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="A warm mug beside a window at night">
+  const SVG_MUG = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-label="A warm mug beside a window at night">
   <defs>
     <linearGradient id="night2" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#121738"/><stop offset="1" stop-color="#2b2a58"/>
@@ -383,7 +433,7 @@
   </g>
 </svg>`;
 
-  const SVG_LIGHTS = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="A string of festive lights">
+  const SVG_LIGHTS = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-label="A string of festive lights">
   <defs>
     <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#251a44"/><stop offset="1" stop-color="#4a1f3d"/>
@@ -425,45 +475,9 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/\s+/g, ' ').trim());
   }
 
-  /* ==================================================================
-   * 2. DAILY ENTRIES
-   * Keyed by YYYY-MM-DD (local date). Add one object per day.
-   *   title     : string (required)
-   *   message   : string (required)
-   *   imageUrl  : string (optional)
-   *   link      : { label, url } or "https://..." (optional)
-   * ================================================================== */
-
-  const ENTRIES = {
-    "2026-12-02": {
-      title: "Welcome to the Daily Door",
-      message: "This is your first day. Come back tomorrow to reveal what lies behind the next door.",
-      imageUrl: svgUrl(SVG_DOOR),
-      link: {
-        label: "Open the calendar",
-        url: "https://www.example.com/"
-      }
-    },
-    "2026-12-03": {
-      title: "A Cozy Glow",
-      message: "Tomorrow's surprise is warming up nicely. Keep the date in mind and check back after sunset.",
-      imageUrl: svgUrl(SVG_MUG)
-    },
-    "2026-12-04": {
-      title: "Festive Lights",
-      message: "A little sparkle is on its way. It's the season of small surprises and bright ideas.",
-      imageUrl: svgUrl(SVG_LIGHTS),
-      link: {
-        label: "See what's next",
-        url: "https://www.example.com/next"
-      }
-    }
-  };
-
-  const DEFAULT_ENTRY = {
-    title: "Nothing here yet",
-    message: "There's no entry for this date yet. Check back soon — something new is on its way!"
-  };
+  // Placeholder art, rotated by day-of-month so a broken image still
+  // gets something themed rather than a blank box.
+  const PLACEHOLDER_ART = [svgUrl(SVG_DOOR), svgUrl(SVG_MUG), svgUrl(SVG_LIGHTS)];
 
   /* ==================================================================
    * 3. DATE / TIME HELPERS
@@ -553,8 +567,14 @@
   }
 
   /* ==================================================================
-   * 5. RENDER
+   * 5. STATE
    * ================================================================== */
+
+  const state = {
+    days: null,      // parsed days.json
+    loadError: null, // fetch/parse failure
+    activeDate: null // date currently being previewed (null = no override)
+  };
 
   const els = {
     greeting: document.getElementById('greeting'),
@@ -563,6 +583,7 @@
     image: document.getElementById('entryImage'),
     title: document.getElementById('entryTitle'),
     message: document.getElementById('entryMessage'),
+    audio: document.getElementById('entryAudio'),
     link: document.getElementById('entryLink'),
     picker: document.getElementById('datePicker'),
     prev: document.getElementById('prevDay'),
@@ -572,6 +593,29 @@
 
   // The date currently being previewed (null = no override).
   let activeDate = null;
+
+  /* ==================================================================
+   * 6. RENDER
+   * ================================================================== */
+
+  function resolveAsset(path) {
+    // Relative paths in days.json (e.g. 'assets/day-01.png') resolve
+    // against the page, so assets/ and root-level files both work.
+    try {
+      return new URL(String(path), document.baseURI).href;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function showStatus(kind, html) {
+    els.image.hidden = true;
+    els.audio.hidden = true;
+    els.link.hidden = true;
+    els.title.textContent = '';
+    els.message.className = 'entry-message';
+    els.message.innerHTML = '<span class="status status-' + kind + '">' + html + '</span>';
+  }
 
   function render() {
     const now = new Date();
@@ -599,26 +643,69 @@
       els.badge.classList.remove('visible');
     }
 
-    const entry = ENTRIES[shown] || DEFAULT_ENTRY;
+    // Controls
+    els.picker.value = shown;
+    els.today.disabled = !override;
 
-    els.title.textContent = entry.title || DEFAULT_ENTRY.title;
-    els.message.textContent = entry.message || DEFAULT_ENTRY.message;
-
-    if (entry.imageUrl) {
-      els.image.src = entry.imageUrl;
-      els.image.alt = entry.title || '';
-      els.image.hidden = false;
-    } else {
-      els.image.removeAttribute('src');
-      els.image.alt = '';
-      els.image.hidden = true;
+    // Content
+    if (state.loadError) {
+      const isFile = window.location.protocol === 'file:';
+      showStatus('error',
+        '<strong>Could not load days.json</strong>' +
+        (isFile
+          ? 'Browsers block <code>fetch()</code> on <code>file://</code> pages. Serve the folder over HTTP, for example:<br><code>python -m http.server 8000</code><br>then open <code>http://localhost:8000/</code>'
+          : 'Check that <code>days.json</code> exists and is served as valid JSON.'));
+      document.title = 'Daily Door';
+      return;
     }
 
+    if (!state.days) {
+      showStatus('loading', 'Loading today&#8217;s entry&#8230;');
+      document.title = 'Daily Door';
+      return;
+    }
+
+    const fallback = state.days._default || {};
+    const entry = state.days[shown] || fallback;
+
+    els.title.textContent = entry.title || fallback.title || 'Daily Door';
+    els.message.textContent = entry.text || entry.message || fallback.text || '';
+
+    // --- image ---
+    const imgPath = entry.image || '';
+    if (imgPath) {
+      els.image.hidden = false;
+      els.image.alt = entry.title || '';
+      els.image.onerror = function () {
+        // Fall back to inline placeholder art if the file is missing.
+        const day = Number(shown.slice(8, 10)) || 0;
+        els.image.onerror = null;
+        els.image.src = PLACEHOLDER_ART[day % PLACEHOLDER_ART.length];
+      };
+      els.image.src = resolveAsset(imgPath);
+    } else {
+      els.image.hidden = true;
+      els.image.removeAttribute('src');
+      els.image.alt = '';
+      els.image.onerror = null;
+    }
+
+    // --- audio ---
+    const audioPath = entry.audio || '';
+    if (audioPath) {
+      els.audio.hidden = false;
+      els.audio.src = resolveAsset(audioPath);
+    } else {
+      els.audio.hidden = true;
+      els.audio.removeAttribute('src');
+      els.audio.removeAttribute('src');
+      try { els.audio.pause(); } catch (e) {}
+    }
+
+    // --- link ---
     if (entry.link) {
-      const url = typeof entry.link === 'string' ? entry.link : entry.link.url;
-      const label = (entry.link && entry.link.label) || 'Open';
-      els.link.href = url;
-      els.link.textContent = label;
+      els.link.href = String(entry.link);
+      els.link.textContent = entry.linkText || 'Open';
       els.link.hidden = false;
     } else {
       els.link.removeAttribute('href');
@@ -626,11 +713,7 @@
       els.link.hidden = true;
     }
 
-    // Controls
-    els.picker.value = shown;
-    els.today.disabled = !override;
-
-    document.title = `${entry.title || DEFAULT_ENTRY.title} · Daily Door`;
+    document.title = `${entry.title || fallback.title || 'Daily Door'} · Daily Door`;
   }
 
   // Sets the preview date (null clears the override) and re-renders.
@@ -640,7 +723,31 @@
   }
 
   /* ==================================================================
-   * 6. EVENT WIRING
+   * 7. DATA LOADING
+   * ================================================================== */
+
+  function loadDays() {
+    return fetch(DATA_URL, { cache: 'no-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + DATA_URL);
+        return res.json();
+      })
+      .then(function (json) {
+        if (!json || typeof json !== 'object' || Array.isArray(json)) {
+          throw new Error('days.json must contain a JSON object');
+        }
+        state.days = json;
+        state.loadError = null;
+      })
+      .catch(function (err) {
+        console.error('[daily-door] Failed to load ' + DATA_URL, err);
+        state.days = null;
+        state.loadError = err;
+      });
+  }
+
+  /* ==================================================================
+   * 8. EVENT WIRING
    * ================================================================== */
 
   els.picker.addEventListener('change', function () {
@@ -669,7 +776,9 @@
   // Browser back/forward buttons.
   window.addEventListener('popstate', render);
 
+  // Initial paint: loading state, then content once days.json arrives.
   render();
+  loadDays().then(render);
 })();
 </script>
 

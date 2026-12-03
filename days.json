@@ -1,0 +1,37 @@
+{
+  "_schema": {
+    "title": "Required. Headline shown on the card.",
+    "text": "Required. Body copy shown below the title.",
+    "image": "Optional. Relative path to an image, e.g. 'assets/day-01.png' or 'filler.png'.",
+    "audio": "Optional. Relative path to an audio file, e.g. 'assets/day-01.mp3'.",
+    "link": "Optional. Absolute URL for the call-to-action button.",
+    "linkText": "Optional. Label for the call-to-action button."
+  },
+
+  "_default": {
+    "title": "Nothing here yet",
+    "text": "There's no entry for this date yet. Check back soon — something new is on its way!"
+  },
+
+  "2026-12-02": {
+    "title": "Welcome to the Daily Door",
+    "text": "This is your first day. Come back tomorrow to reveal what lies behind the next door.",
+    "image": "filler.png",
+    "link": "https://www.example.com/",
+    "linkText": "Open the calendar"
+  },
+
+  "2026-12-03": {
+    "title": "A Cozy Glow",
+    "text": "Tomorrow's surprise is warming up nicely. Keep the date in mind and check back after sunset.",
+    "image": "filler.png"
+  },
+
+  "2026-12-04": {
+    "title": "Festive Lights",
+    "text": "A little sparkle is on its way. It's the season of small surprises and bright ideas.",
+    "image": "filler.png",
+    "link": "https://www.example.com/next",
+    "linkText": "See what's next"
+  }
+}
